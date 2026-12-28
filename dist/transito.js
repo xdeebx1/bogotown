@@ -1,6 +1,7 @@
 import {numeroCarriles} from './demarcacion.js'
 // Reutiliza los coches del núcleo en las calles de los sectores cercanos.
-import {traffic,cars,moveTraffic,mostrarAutos} from './cars.js'
+import {traffic,cars,moveTraffic,mostrarAutos,rotularBus} from './cars.js'
+import {cargarRutas,hayRutas,rutaEn} from './rutasBus.js'
 import {ubicarAuto,cabeAuto} from './espacio.js'
 import {enCarrilTM} from './carrilTM.js'
 import {permiteParqueoEnDosSentidos} from './parqueados.js'
@@ -62,6 +63,7 @@ function devolver(q){
  q.obj.visible=!q.reincorporar
  q.obj.rotation.x=q.obj.rotation.z=0
  circulando.delete(q)
+ if(q.bus?.propia)rotularBus(q,q.bus.propia)
  // El dual no tiene circuito en el núcleo: queda guardado hasta volver a salir.
  if(q.soloExterior){q.inactivo=true;q.obj.visible=false;q.x=q.z=1e5}
 }
@@ -75,6 +77,10 @@ function enCorredor(bus,t,s){
  if(bus.servicio==='intermunicipal')return t.tipo>=1&&!septima.test(t.nombre)&&(s?t.nombre===s.nombre:/^(Avenida|Autopista) /.test(t.nombre))
  // La Séptima queda para el dual, así se distingue en la calle.
  return t.tipo>=1&&!septima.test(t.nombre)&&(s?t.nombre===s.nombre:/^Avenida /.test(t.nombre))
+}
+// Si alguna ruta real pasa por el tramo en este sentido. Se averigua una vez por tramo.
+function conRuta(s){
+ return s.conRuta??=!hayRutas()||!!rutaEn(s.nombre,(s.a.x+s.b.x)/2,(s.a.z+s.b.z)/2,s.u,s.v)
 }
 // Lo que el bus sobresale adelante más que un carro de 2,24 m de semilargo.
 const sobra=q=>q.bus&&q.contorno?max(0,q.contorno.largo-q.contorno.centro-2.24):0
@@ -426,6 +432,8 @@ function colocar(q,p,{s,d,extra}){
  r.v=r.vel*.9
  restablecer(q);q.subterraneo=capa;q.nivelRuta=nivelRuta;q.nivel=h;q.inactivo=false
  ubicarAuto(q,x,z,a);q.obj.visible=true;q.reincorporar=false;circulando.set(q,r)
+ // El letrero es el de una ruta que de verdad sigue por esta avenida en este sentido.
+ if(q.bus?.propia)rotularBus(q,rutaEn(s.nombre,x,z,s.u,s.v,serie)??q.bus.propia)
  return true
 }
 function quitarDelIndice(ficha){
@@ -880,8 +888,9 @@ function simular(p,dt,vecinas){
    for(const q of traffic){
     if(q===p.seat||!q.exterior||q.desplazado===true||circulando.has(q)||q.ambulancia&&!q.turno)continue
     if(q.bus){
+     if(!cargarRutas())continue
      // Solo un candidato de su corredor; sin él, el bus espera sin gastar los de los carros.
-     const k=candidatos.findLastIndex(c=>!c.extra&&enCorredor(q.bus,c.s))
+     const k=candidatos.findLastIndex(c=>!c.extra&&enCorredor(q.bus,c.s)&&(!q.bus.propia||conRuta(c.s)))
      if(k<0)continue
      intentos--
      const candidato=candidatos.splice(k,1)[0]
