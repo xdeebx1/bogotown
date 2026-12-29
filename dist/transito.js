@@ -101,7 +101,8 @@ function construir(datos){
   // significa a la derecha del conductor. Si hay una franja impar
   // compartida, ninguno de los dos sentidos ocupa el centro.
   const ancho=cm/100,n=numeroCarriles(ancho,tipo)
-  const pintada=n>1&&subterraneo===undefined&&!nivelRuta
+  // Los puentes de un sentido llevan pintados los mismos carriles que la calle (levantar, viaductos.js).
+  const pintada=n>1&&subterraneo===undefined&&(!nivelRuta||nivelRuta>0&&!!unico)
   const pasoCarril=pintada?2*ancho/n:3.31
   const carril=pintada?
    (unico?(n%2?0:-pasoCarril/2):(n%2?pasoCarril:pasoCarril/2)):
@@ -121,7 +122,7 @@ function construir(datos){
     // En estas calzadas locales, los dos carriles quedan al lado libre del bordillo.
     const lateral=calzadaConParqueo?1.24-sentido*1.02:carril
     const tramo={a:sentido===1?a:b,b:sentido===1?b:a,u,v,l,carril:lateral,tipo,nombre,sentido,subterraneo,nivelRuta,
-     ancho,pasoCarril,segunda:!!unico&&!nivelRuta&&subterraneo===undefined&&(pintada||ancho>=5),unico:!!unico}
+     ancho,pasoCarril,segunda:!!unico&&subterraneo===undefined&&(pintada||!nivelRuta&&ancho>=5),unico:!!unico}
     tramo.a.salidas.push(tramo)
     tramo.b.entradas.push(tramo)
     const espacios=max(1,ceil(l/14))
