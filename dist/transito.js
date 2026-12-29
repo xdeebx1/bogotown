@@ -135,6 +135,7 @@ function construir(datos){
   }
  }
  if(cierre.dentro)podar()
+ marcarCiegas()
  anterior=datos.slice();anteriorCierre=cierre.revision
 }
 // Al cerrar una calzada quedan calles de un sentido que ya no llevan a ninguna parte: nadie entra a ellas.
@@ -153,6 +154,23 @@ function podar(){
  }
  for(const l of indice.values())for(let i=l.length-1;i>=0;i--)if(l[i].s.muerto)l.splice(i,1)
 }
+// Calles que terminan sin salida: quien entra se queda al fondo y la fila le crece detrás. Se marcan para no
+// tomarlas habiendo otra. Sólo calles locales, y no las del borde de lo cargado: ésas pueden seguir.
+function marcarCiegas(){
+ const cola=[],M=30
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+ for(const n of nodos.values()){x0=min(x0,n.x);x1=max(x1,n.x);z0=min(z0,n.z);z1=max(z1,n.z)}
+ const adentro=n=>n.x>x0+M&&n.x<x1-M&&n.z>z0+M&&n.z<z1-M
+ for(const n of nodos.values())if(n.entradas.length&&adentro(n))cola.push(n)
+ while(cola.length){
+  const n=cola.pop()
+  for(const s of n.entradas){
+   if(s.ciega||s.tipo>1||n.salidas.some(t=>!t.ciega&&giroLegal(s,t)))continue
+   s.ciega=true
+   if(adentro(s.a))cola.push(s.a)
+  }
+ }
+}
 function giroLegal(s,t){
  return (t.b.x!==s.a.x||t.b.z!==s.a.z)&&s.u*t.u+s.v*t.v>=-.22
 }
@@ -167,6 +185,7 @@ function siguiente(s,r,salidas=s.b.salidas){
    score+=((semilla^semilla>>>16)&255)*.019
    if(r.usados.has(t))score-=10
   }
+  if(t.ciega)score-=20
   if(score>puntos){mejor=t;puntos=score}
  }
  // En una glorieta el rumbo siempre favorece seguir por el anillo, que OSM
@@ -174,7 +193,7 @@ function siguiente(s,r,salidas=s.b.salidas){
  if(r&&!r.corredor&&s.unico&&s.tipo>=1&&s.nombre==='Vía local'&&salidas.length>1){
   const suerte=Math.imul(r.semilla^claveNodo(s.b.x,s.b.z)^Math.round(r.l),0x45d9f3b)
   const sale=(suerte^suerte>>>16)&1
-  const t=salidas.find(t=>(t.nombre!=='Vía local')==sale&&t.unico&&giroLegal(s,t))
+  const t=salidas.find(t=>(t.nombre!=='Vía local')==sale&&t.unico&&!t.ciega&&giroLegal(s,t))
   if(t)return t
  }
  // Si dos carriles se bifurcan en dos salidas de uno, parte de la
@@ -356,6 +375,8 @@ function preparar(p,inicial){
   const lista=indice.get(clave(i,j))
   if(!lista)continue
   for(const {s,d,x:X,z:Z} of lista){
+   // A pie se vería la fila crecer al fondo. Al conducir quedan atrás y llenan las transversales.
+   if(s.ciega&&!(p.seat&&enMarcha))continue
    const x=X-p.x,z=Z-p.z,d2=x*x+z*z
    if(d2>radio*radio||d2<24*24)continue
    const dist=Math.sqrt(d2)
@@ -370,7 +391,7 @@ function preparar(p,inicial){
    // de los cupos sigue disponible para quienes vienen de frente y de lado.
    const peso=enVia?69-abs(dist-(inicial?65:182+adelanto))*.32:
     entrante?frente*28+rumbo*26+4*s.tipo-abs(dist-202-adelanto)*.22-abs(x*fz-z*fx)*.55:
-    (inicial?frente*16:0)+rumbo*23+4*s.tipo-abs(dist-(inicial?47:59))*.56
+    (inicial?frente*16:0)+rumbo*23+4*s.tipo-abs(dist-(inicial?47:59))*.56-(s.ciega?12:0)
    if(s.unico&&s.ancho>=5&&(enVia||entrante&&rumbo>.9&&frente>.9))
     candidatos.push({s,d,peso:peso-2.3,x:X,z:Z,extra:true})
    candidatos.push({s,d,peso,x:X,z:Z})
@@ -467,6 +488,7 @@ function confluyen(r,b,distancia){
  }
  return false
 }
+const PACIENCIA=5
 function limite(q,r,p){
  const u=sin(q.a),v=-cos(q.a)
  r.cediendo=false;r.obstaculo=false
@@ -490,6 +512,10 @@ function limite(q,r,p){
   }
   maximo=min(maximo,max(0,(frente-separacion)*1.02))
  }
+ // En un cruce trancado todos se ceden el paso en círculo. Quien lleva más rato se decide y avanza unos metros
+ // sin esperar turno; de no chocar se sigue encargando pasoLibre.
+ if(!q.bus&&!q.enFila&&maximo>1&&r.parado>PACIENCIA+(r.orden%7)*.9)r.decidido=r.d+9
+ const decidido=r.d<(r.decidido??-1)
  const extra=sobra(q)
  ceder(p,(p.seat?6.4:4.9)+extra,(p.seat?2.5:1.76)+(q.bus?.35:0))
  const alcance=24+margenAutos,ix=floor((q.x+alcance)/pasoAutos),j0=floor((q.z-alcance)/pasoAutos),j1=floor((q.z+alcance)/pasoAutos)
@@ -506,7 +532,7 @@ function limite(q,r,p){
    const frente=dx*u+dz*v,lateral=dz*u-dx*v,giro=sin(t.a-q.a)
    // Orden común en la bisectriz, incluso si ambos ven al otro delante.
    // El de atrás abre el hueco antes de perder la separación lateral.
-   if(!urgente&&abs(frente)<10&&abs(lateral)<10&&cos(t.a-q.a)>.55&&
+   if(!urgente&&!decidido&&abs(frente)<10&&abs(lateral)<10&&cos(t.a-q.a)>.55&&
       (abs(lateral)>1.65||abs(giro)>.15)){
     const ventaja=(frente+dx*sin(t.a)-dz*cos(t.a))*.5
     if(confluyen(r,b,ventaja)){
@@ -518,6 +544,12 @@ function limite(q,r,p){
      continue
     }
    }
+   // Quien viene de frente por una calle angosta pasa rozando: arrimarse y seguir, no frenar cara a cara.
+   // Si de verdad no caben, pasoLibre los detiene igual.
+   if(abs(giro)<.57&&cos(t.a-q.a)<0&&abs(lateral)>1.5){
+    if(frente>-5&&frente<16&&abs(lateral)<2.4&&!r.maniobra&&!urgente&&!q.bus)r.arrimar=max(r.arrimar||0,holguraOrilla(r))
+    continue
+   }
    if(abs(giro)<.57){
     if(frente>0&&abs(lateral)<(urgente&&r.maniobra?1.98:2.04+1.3*abs(giro))){
      const hueco=max(5.5,(q.contorno?.largo??2.24)+(t.contorno?.largo??2.24)+1.72+(q.bus||t.bus?(t.contorno?.centro??0)-(q.contorno?.centro??0):0))
@@ -527,6 +559,7 @@ function limite(q,r,p){
     }
     continue
    }
+   if(decidido)continue
    // El que ya entró al cruce conserva el paso. Al llegar juntos cede la vía menor.
    const otro=-lateral/giro,cruce=frente+otro*cos(t.a-q.a)
    if(otro< -4-(t.bus&&t.contorno?t.contorno.largo+t.contorno.centro-2.24:0)||cruce<3.4||cruce>17+extra||otro>18)continue
@@ -636,6 +669,11 @@ function sobrepaso(q,r,p,d){
 // Con una sirena encima, los demás bajan la velocidad y se arriman al borde más próximo: en doble sentido, a la
 // derecha; en una calzada de dos filas, cada fila hacia su lado, y queda paso por la mitad.
 const urgencias=[]
+// Lo que se puede correr hacia el andén en una vía de doble sentido sin montarse en el bordillo.
+function holguraOrilla(r){
+ const {s}=r.pasos[r.i]
+ return s.unico?0:max(0,min(.4,s.ancho-1.02-abs(s.carril)))
+}
 function abrirPaso(q,r,u,v){
  let tope=Infinity
  for(const t of urgencias){
