@@ -1258,6 +1258,7 @@ function tick(now){
  // Desde lo alto no se distinguen carros ni peatones. Su reloj se detiene hasta bajar.
  const quieta=sinVida||!!avioneta?.lejosDeLaCalle()
  joy.leer(dt)
+ raton.avanzar(dt)
  if(!paused&&!viajando){
   if(cargaInicial.hidden)plan.empezar(now)
   const medirCuadro=(midiendo||diagnostico||recorrido?.registrar)&&cargaInicial.hidden
