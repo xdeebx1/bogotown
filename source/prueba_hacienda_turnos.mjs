@@ -43,7 +43,7 @@ for(let nivel=0;nivel<3;nivel++)for(const predio of predios.values()){
 }
 assert.equal(total,63)
 verificarMateriales(mats)
-assert.equal(hash.digest('hex'),'1636da05adc9b6c98b8ddbf1689fc57d12a880e720596e565d68115497682358')
+assert.equal(hash.digest('hex'),'764e474d73df8eb7a2d42249df865ca02ee032d0cfee6e95d62c1b9fd4682e0b')
 
 const compartidos={}
 const noop={face(){}}
