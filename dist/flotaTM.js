@@ -49,6 +49,7 @@ export function flotaTM(capa,crear,altura,offsetPuente){
  }
  // Cota de un bus que aparece o que vuelve a estar cerca: se camina su ruta desde 400 m atrás, como si hubiera llegado
  // rodando. Con la clase del tramo no basta: la zanja de la 26 es «superficie» en el recorrido y el bus quedaba en el aire.
+ // El arranque (NaN=tablero, -Infinity=rasante) mira la clase en el arranque y también la del punto del bus.
  const apoyo={},ejeRuta=[0,0]
  // Arrimado al andén, el bus se corre hasta 4,7 m del eje y puede quedar fuera del tablero o de la rampa, que siguen el
  // eje. Si ahí no hay cota manda la del eje: sin eso perdía la rampa al salir de Comuneros y pasaba bajo la glorieta.
@@ -60,7 +61,7 @@ export function flotaTM(capa,crear,altura,offsetPuente){
  }
  function cotaEn(r,d){
   const desde=max(0,d-400),n=ceil((d-desde)/1.2)
-  let h=claseEn(r,desde)===1?NaN:-Infinity
+  let h=claseEn(r,desde)===1||claseEn(r,d)===1?NaN:-Infinity
   for(let i=0;i<=n;i++){
    const s=n?desde+(d-desde)*i/n:d
    posar(r,s,apoyo)
