@@ -955,14 +955,24 @@ function cabinaPropia(dt){
 function switchCam(){if(p.seat?.avion){p.seat.cambiarVista();return}if(!p.seat){jugador.alternar();return}if(p.seat){suavizado.invalidar();hood=!hood;p.aim=p.pitch=0;if(p.seat.ride||p.seat.tm)p.seat.ocultaCapo=hood;p.seat.obj.visible=!hood}}
 $('#speed').style.pointerEvents='auto';$('#speed').onclick=switchCam;$('#action').onclick=use
 const botonPito=document.createElement('button')
-botonPito.className='round'
-botonPito.style.cssText='position:absolute;right:0;top:49px;width:64px;border-radius:22px;font-size:13px;font-weight:600'
-botonPito.onclick=pitar
+botonPito.id='pito'
+botonPito.onpointerdown=e=>{seguirDedo(botonPito,e.pointerId,botonPito.onlostpointercapture);botonPito.classList.add('held');pitar()}
+botonPito.onlostpointercapture=()=>botonPito.classList.remove('held')
 // En la ambulancia el pito pasa por los dos tonos de la sirena y la apaga. Las balizas van con ella, también sin sonido.
 const TONOS_SIRENA=[['larga','Sirena larga'],['doble','Sirena de dos tonos']]
 let sirena=null,tonoSirena=-1,autoSirena=null
+// Suena mientras siga hundido el botón, la tecla o el mando. Se mira en cada cuadro: así también calla al bajarse o al pausar.
+let pitando=null,autoPito=null
+function sostenerPito(){
+ if(p.seat===autoPito&&(keys.KeyB||joy.pito||botonPito.classList.contains('held')))return
+ pitando.parar();pitando=null
+}
 function pitar(){
- if(p.seat?.real!=='ambulancia')return ruidos.pito(p.seat)
+ if(p.seat?.real!=='ambulancia'){
+  pitando?.parar()
+  autoPito=p.seat;pitando=ruidos.pito(p.seat)??null
+  return
+ }
  callarSirena()
  tonoSirena=sound||tonoSirena<0?tonoSirena+1:TONOS_SIRENA.length
  if(tonoSirena===TONOS_SIRENA.length){apagarSirena();return say(tr('Sirena apagada'))}
@@ -989,7 +999,7 @@ function sirenasDelTrafico(){
 }
 function callarSirena(){sirena?.parar();sirena=null}
 function apagarSirena(){callarSirena();if(autoSirena)autoSirena.sirena=false;autoSirena=null;tonoSirena=-1}
-if(tactil)$('#tools').append(botonPito)
+if(tactil)$('#pedals').append(botonPito)
 function updateUI(){
  let on=!!p.seat
  botonPito.hidden=!on||!!p.seat.avion
@@ -1343,6 +1353,7 @@ function tick(now){
   if(piso.terminal.campana()&&sound&&piso.enTerminal)ruidos.campana()
   if(sound&&!p.seat?.avion)ruidos.actualizar(dt,p,jugador.estado,f,freno,traffic,hour>.55,piso.buses,entorno,piso.troncal)
   if(autoSirena)llevarSirena()
+  if(pitando)sostenerPito()
   sirenasDelTrafico()
   desgasteAutos.actualizar(dt,p)
   if(!quieta){
