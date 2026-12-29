@@ -833,6 +833,7 @@ export function vendedores({altura:a}){
    // Con sectores nuevos cambian las calles y obstáculos: reintentar los descartados.
    for(const l of lugares.values())if(l.estado==='no')l.estado=null
   }
+  if(genteAntes!==p.gente){genteAntes=p.gente;cx=Infinity}
   const f=franja()
   if(f!==periodo){
    periodo=f
@@ -907,8 +908,11 @@ export function vendedores({altura:a}){
   plazas(dt,p,t,now)
   semaforos(dt,p,t)
  }
+ // De noche atienden pocos: los mismos lugares, a la misma hora (pulsoCiudad.js).
+ const atiende=(l,p)=>!(p.gente<1)||l.semilla%97/97<p.gente
+ let genteAntes
  function seleccionar(p){
-  const elegidos=[...lugares.values()].filter(l=>l.estado==='si'&&hypot(l.pos.x-p.x,l.pos.z-p.z)<ALCANCE&&aceptado(l))
+  const elegidos=[...lugares.values()].filter(l=>l.estado==='si'&&hypot(l.pos.x-p.x,l.pos.z-p.z)<ALCANCE&&aceptado(l)&&atiende(l,p))
    .sort((a,b)=>hypot(a.pos.x-p.x,a.pos.z-p.z)-hypot(b.pos.x-p.x,b.pos.z-p.z)).slice(0,TOPE)
   const quedan=new Set(elegidos.map(l=>l.clave))
   for(const [k] of activos)if(!quedan.has(k))retirarPuesto(lugares.get(k)??{clave:k})

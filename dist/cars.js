@@ -2093,7 +2093,8 @@ export function moveTraffic(dt,player,pintar=true){
  if(dt)indexarEstacionados(player)
  for(const q of traffic){
   // Ciclovía por la calzada de este circuito: esos carros esperan guardados y vuelven a salir lejos de la vista.
-  if(cierre.rutas?.[q.r]&&!q.exterior&&!q.inactivo&&q.desplazado!==true&&q!==player.seat){
+  // De noche, igual con los que duermen (pulsoCiudad.js).
+  if((q.duerme||cierre.rutas?.[q.r])&&!q.exterior&&!q.inactivo&&q.desplazado!==true&&q!==player.seat){
    if(q.x<9e4){q.maniobra=null;q.obj.visible=false;q.x=q.z=1e5;q.reincorporar=true}
    continue
   }

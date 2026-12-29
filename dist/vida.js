@@ -1527,6 +1527,9 @@ function cederPaso(q,dt){
  if(q.demora>.9){q.f=(2-q.f)%2;q.demora=0}
  return true
 }
+// Puesto fijo de cada caminante, de 0 a 1: a cada hora salen los primeros (pulsoCiudad.js).
+const turnoDe=q=>q.turno??=(Math.imul(Math.round(q.x*31+q.z*57+q.u*83+q.v*19),2654435761)>>>8)%1000/1000
+let genteAntes
 let reloj=0,vistaX=Infinity,vistaZ=Infinity,vistaU=0,vistaV=0
 export function vida(p,dt,now,vecinas,inicial=false){
  if(!iniciado){iniciado=true;reloj=now}
@@ -1545,7 +1548,9 @@ export function vida(p,dt,now,vecinas,inicial=false){
  extraVista=max(extra,extraVista-12*dt)
  margen=anticipo+12+extraVista
  const candidatas=aceras(vecinas,p)
- const nuevaVista=inicial||(p.x-vistaX)**2+(p.z-vistaZ)**2>144
+ // Con otra hora la calle se reparte de nuevo, como al llegar a un sitio.
+ const otraHora=genteAntes!==undefined&&genteAntes!==p.gente;genteAntes=p.gente
+ const nuevaVista=inicial||otraHora||(p.x-vistaX)**2+(p.z-vistaZ)**2>144
  tiempo+=dt
  for(let i=conductores.length-1;i>=0;i--){
   const q=conductores[i]
@@ -1557,6 +1562,7 @@ export function vida(p,dt,now,vecinas,inicial=false){
  const primeros=guiados.length?conductores.concat(guiados):conductores,numeroConductores=primeros.length
  for(let i=0;i<numeroConductores+candidatas.length;i++){
   const q=i<numeroConductores?primeros[i]:candidatas[i-numeroConductores]
+  if(p.gente<1&&i>=numeroConductores&&q.cruce==null&&!q.pasajera&&!q.reaccion&&turnoDe(q)>=p.gente){if(q.g)retirar(q);continue}
   q.fAnterior=q.f
   if(q.conductor)apartar(q,dt)
   else if(q.guion)q.inicio=tiempo

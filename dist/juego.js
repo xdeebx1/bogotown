@@ -56,6 +56,7 @@ import {prepararAutos,enlazarSubidas,apurarAutos} from './autosReales.js'
 import {crearMovilidad} from './movilidad.js'
 import {tocarPiloto} from './rodantes.js'
 import {senales} from './semaforos.js'
+import {pulsoDe,dormirAutos} from './pulsoCiudad.js'
 import {createRides,updateRides,pilotos,pintarPilotos,pose as posePiloto} from './rides.js'
 import {crearRestos} from './restosChoque.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
@@ -1249,7 +1250,11 @@ function medirDiagnostico(fase){
  diagnostico.medir(fase,t)
  recorrido?.medir?.(fase,t)
 }
+// Gente y carros de cada hora: se recalcula sólo cuando cambia, venga de la pausa, del mapa o del enlace.
+let horaPulso
+function pulsar(){horaPulso=horaLocal;const {gente,autos}=pulsoDe(horaLocal);p.gente=gente;dormirAutos(traffic,autos)}
 function tick(now){
+ if(horaPulso!==horaLocal)pulsar()
  if(ahorrando&&cargaInicial.hidden&&!paused&&!siguienteAhorro(now)){
   requestAnimationFrame(tick);return
  }

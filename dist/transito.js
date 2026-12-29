@@ -848,6 +848,8 @@ function simular(p,dt,vecinas){
   if(estreno!==cierre.revision||d2>70**2||!enVista(q.x,q.z,p))ocultar(q)
  }
  estreno=cierre.revision
+ // Al caer la noche se guardan los que duermen, menos los que se ven de cerca.
+ for(const q of traffic)if(q.duerme&&q!==p.seat&&q.exterior&&!q.emergencia&&circulando.has(q)&&((q.x-p.x)**2+(q.z-p.z)**2>70**2||!enVista(q.x,q.z,p)))ocultar(q)
  if(fuera){
   if(!exterior){
    exterior=true
@@ -870,6 +872,8 @@ function simular(p,dt,vecinas){
   let cupo=traffic.length-quedanNucleo-desplazados.length
   // Las ambulancias sin turno no cuentan: si no, se buscaría puesto para ellas todo el tiempo.
   for(const q of ambulancias)if(!q.turno&&q!==p.seat&&q.exterior&&q.desplazado!==true)cupo--
+  // Los que duermen a esta hora tampoco; los que ya iban por la calle siguen hasta perderse de vista.
+  for(const q of traffic)if(q.duerme&&!q.ambulancia&&q!==p.seat&&q.exterior&&q.desplazado!==true&&!circulando.has(q))cupo--
   // Al avanzar, descartar propuestas viejas que ya quedaron atrás.
   if(enMarcha&&espera<=0&&!sembrando)candidatos.length=0
   if(circulando.size<cupo){
@@ -878,7 +882,7 @@ function simular(p,dt,vecinas){
    }
    let intentos=18,puestos=0
    for(const q of traffic){
-    if(q===p.seat||!q.exterior||q.desplazado===true||circulando.has(q)||q.ambulancia&&!q.turno)continue
+    if(q===p.seat||!q.exterior||q.desplazado===true||circulando.has(q)||q.duerme||q.ambulancia&&!q.turno)continue
     if(q.bus){
      // Solo un candidato de su corredor; sin él, el bus espera sin gastar los de los carros.
      const k=candidatos.findLastIndex(c=>!c.extra&&enCorredor(q.bus,c.s))
