@@ -1,3 +1,12 @@
+> **This repository is a copy of someone else's MIT-licensed project.**
+> It is [Bogotown](https://github.com/juliannunezbarrero/bogotown) by
+> [juliannunezbarrero](https://github.com/juliannunezbarrero), imported here with its full commit
+> history and its licence. The only change is this note. Play the original at
+> [bogo.town](https://bogo.town).
+>
+> The code is MIT (see [LICENSE](LICENSE)). Map data, models, textures and sounds made by others
+> keep their own licences, listed in [CREDITS.md](CREDITS.md).
+
 # Bogotown
 
 Bogotá in 3D, in your browser. Walk, drive, ride TransMilenio or fly over the city, alone or with friends.
