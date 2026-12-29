@@ -7,6 +7,7 @@ import {bloqueoTM} from './pisoTM.js'
 import {hueco94,islote94} from './hundido.js'
 import {excavado} from './desniveles.js'
 import {rutaPeatonal} from './carriles.js'
+import {separadores} from './franjaSeparador.js'
 import {bloqueo,carrilParalelo} from './espacio.js'
 import {enCorredor} from './cierreBavaria.js'
 import {T,scene,mobile,hour} from './render.js'
@@ -1411,13 +1412,15 @@ function aceras(vecinas,p){
  for(const datos of vecinas)if(!caminantes.has(datos)){
   const grupo=[]
   const aceras=datos.paseos?datos[4].concat(datos.paseos):datos[4]
+  const separador=separadores(datos[0],datos[4])
   for(const r of aceras)for(let i=1;i<r.length;i++){
     const [x,z]=r[i-1],[X,Z]=r[i],L=Math.hypot(X-x,Z-z)
     if(L<14)continue
     const n=Math.ceil(L/31),u=(X-x)/L,v=(Z-z)/L
     for(let h=0;h<n;h++){
      const semilla=Math.abs(Math.round(x*437-z*89+h*211)),pareja=semilla%6===0
-     const a=h*L/n+1.64,b=(h+1)*L/n-1.64
+     const a=h*L/n+1.64,b=(h+1)*L/n-1.64,medio=(a+b)/2
+     if(!r.pisos&&separador(x+medio*u,z+medio*v,u,v))continue
      const ancho=pareja?.76:.89+semilla%5*.185
      const X0=x-v*ancho,Z0=z+u*ancho
      if(Math.abs(X0+a*u)<132&&Math.abs(Z0+a*v+115)<157||Math.abs(X0+a*u-415)<42&&Math.abs(Z0+a*v+140)<12)continue
