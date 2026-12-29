@@ -79,6 +79,7 @@ import {plan} from './planificador.js'
 import {calentarFuentes} from './fuentes.js'
 import {bebes} from './bebes.js'
 import {vendedores} from './vendedores.js'
+import {esperaSitp} from './esperaSitp.js'
 import {calleViva} from './calleViva.js'
 const opciones=new URLSearchParams(location.search)
 const larga=opciones.get('prueba')==='fluidez',probar=larga||opciones.get('prueba')==='15'
@@ -568,6 +569,7 @@ function alarma(x,z){
  ciclo.susto(x,z)
  let oido=alarmaPeatones(x,z)
  if(ambulantes.alarmar(x,z))oido=true
+ if(paraderos.alarmar(x,z))oido=true
  if(piso.terminal.alarma(x,z,altura(p.x,p.z)+piso.offset))oido=true
  for(const q of gente.lista){
   if(!q.cuerpo?.visible||!q.g.visible||hypot(q.x-x,q.z-z)>38)continue
@@ -596,6 +598,7 @@ function disparoJugador(x,y,z,tx,ty,tz,delito){
 const gente=personajes({T,scene,p,altura})
 const coches=bebes()
 const ambulantes=vendedores({T,scene,altura})
+const paraderos=esperaSitp({altura})
 const usada=calleViva({altura})
 const jauria=perros()
 const deporte=deportistas()
@@ -1349,6 +1352,7 @@ function tick(now){
   vida(p,dt,now,entorno)
   coches.actualizar(dt,p,entorno,!cargaInicial.hidden)
   ambulantes.actualizar(dt,p,entorno,now)
+  paraderos.actualizar(dt,p,now)
   usada.actualizar(p,entorno,now)
   jauria.actualizar(dt,p)
   // También mientras carga: al entrar, la calle ya está cerrada y no hay tirones por armar a la gente.

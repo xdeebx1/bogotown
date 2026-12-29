@@ -596,7 +596,9 @@ const VENDEDORES=mobile?['hombre20','hombre17','mujer07','mujer14']:['hombre20',
 const COMPRADORES=mobile?['oficina06','hombre03']:['oficina06','oficinaf04','mujer05','hombre03','mujer09']
 const esfera=new T.Sphere(new T.Vector3(0,.9,0),1.25)
 let cargando=false
-async function vestir(q){
+// Se viste una persona a la vez; tras una falla, espera.
+export const porVestir=(q,now)=>!q.cuerpo&&!cargando&&now>q.fallo
+export async function vestir(q){
  cargando=q.cargando=true
  try{
   const modelo=await modeloPersona(q.archivo)
@@ -620,13 +622,13 @@ async function vestir(q){
  }catch(e){console.warn('Vendedor',e);q.fallo=performance.now()+10000}
  finally{cargando=q.cargando=false}
 }
-function persona(archivo,semilla,x,y,z,a,camina=false){
+export function persona(archivo,semilla,x,y,z,a,camina=false){
  const g=new T.Group()
  g.position.set(x,y,z);g.rotation.y=a
  g.userData.peaton=g.userData.vendedor=g.userData.figuraSol=true
  return {archivo,semilla,g,camina,cuerpo:null,cargando:false,fallo:0,acumulado:0}
 }
-function soltar(q){
+export function soltar(q){
  if(!q)return
  q.retirada=true
  if(!q.cuerpo)return
@@ -636,7 +638,7 @@ function soltar(q){
  q.cuerpo=null
 }
 const envolver=a=>atan2(sin(a),cos(a))
-function animar(q,dt,t,p){
+export function animar(q,dt,t,p){
  if(!q?.cuerpo)return
  const g=q.g,d=hypot(g.position.x-p.x,g.position.z-p.z)
  q.cuerpo.visible=d<(q.alcance??RADIO_PERSONA)+10
